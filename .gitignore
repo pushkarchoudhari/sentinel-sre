@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+.sandbox_runs/
+.demo_video_tmp/
+*.log

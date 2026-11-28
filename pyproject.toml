@@ -1,0 +1,9 @@
+[project]
+name = "sentinel-sre"
+version = "1.0.0"
+description = "Autonomous Canary-Verified SRE & Payment Gateway Reliability Agent powered by Gemini 4"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["target_service/tests", "tests"]

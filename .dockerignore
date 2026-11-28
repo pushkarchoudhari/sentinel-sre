@@ -1,0 +1,13 @@
+.venv/
+.git/
+.sandbox_runs/
+.demo_video_tmp/
+.pytest_cache/
+__pycache__/
+*.pyc
+.env
+*.mp4
+*.webm
+*.log
+scripts/
+tests/

@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1581.1499999999999 883" width="1581.1499999999999" height="883" style="--bg:#18181B;--fg:#F4F4F5;--line:#71717A;--muted:#A1A1AA;--surface:#27272A;--border:#3F3F46;background:var(--bg)">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap');
+  text { font-family: 'Inter', system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+</style>
+<defs>
+  <marker id="seq-arrow" markerWidth="8" markerHeight="5" refX="8" refY="2.5" orient="auto-start-reverse">
+    <polygon points="0 0, 8 2.5, 0 5" fill="var(--_arrow)" />
+  </marker>
+  <marker id="seq-arrow-open" markerWidth="8" markerHeight="5" refX="8" refY="2.5" orient="auto-start-reverse">
+    <polyline points="0 0, 8 2.5, 0 5" fill="none" stroke="var(--_arrow)" stroke-width="1" />
+  </marker>
+</defs>
+<line class="lifeline" data-actor="UI" x1="123.66499999999999" y1="70" x2="123.66499999999999" y2="853" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" />
+<line class="lifeline" data-actor="API" x1="398.043" y1="70" x2="398.043" y2="853" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" />
+<line class="lifeline" data-actor="APP" x1="699.151" y1="70" x2="699.151" y2="853" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" />
+<line class="lifeline" data-actor="G4C" x1="937.2325" y1="70" x2="937.2325" y2="853" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" />
+<line class="lifeline" data-actor="G4H" x1="1162.7169999999999" y1="70" x2="1162.7169999999999" y2="853" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" />
+<line class="lifeline" data-actor="SB" x1="1423.399" y1="70" x2="1423.399" y2="853" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" />
+<g class="block" data-type="loop" data-label="Up to 4 Attempts until Verified Green">
+  <rect x="30" y="453" width="1521.1499999999999" height="260" rx="0" ry="0" fill="none" stroke="var(--_node-stroke)" stroke-width="1" />
+  <rect x="30" y="453" width="262" height="20" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="38" y="463" font-size="11" font-weight="600" fill="var(--_text-sec)" dy="3.8499999999999996">loop [Up to 4 Attempts until Verified Green]</text>
+</g>
+<g class="message" data-from="UI" data-to="API" data-label="GET /api/status (every 1.5s poll)" data-line-style="solid" data-arrow-head="filled" data-self="false">
+  <line x1="123.66499999999999" y1="90" x2="398.043" y2="90" stroke="var(--_line)" stroke-width="1" marker-end="url(#seq-arrow)" />
+  <rect x="176.85399999999998" y="71.85" width="168" height="16.3" rx="2" ry="2" fill="var(--bg)" />
+  <text x="260.854" y="80" font-size="11" text-anchor="middle" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">GET /api/status (every 1.5s poll)</text>
+</g>
+<g class="message" data-from="API" data-to="APP" data-label="Read /telemetry/summary &amp; /metrics" data-line-style="solid" data-arrow-head="filled" data-self="false">
+  <line x1="398.043" y1="130" x2="699.151" y2="130" stroke="var(--_line)" stroke-width="1" marker-end="url(#seq-arrow)" />
+  <rect x="453.597" y="111.85" width="190" height="16.3" rx="2" ry="2" fill="var(--bg)" />
+  <text x="548.597" y="120" font-size="11" text-anchor="middle" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">Read /telemetry/summary &amp; /metrics</text>
+</g>
+<g class="message" data-from="API" data-to="UI" data-label="JSON (error %, P99 ms, ₹ at risk, logs)" data-line-style="dashed" data-arrow-head="filled" data-self="false">
+  <line x1="398.043" y1="170" x2="123.66499999999999" y2="170" stroke="var(--_line)" stroke-width="1" stroke-dasharray="6 4" marker-end="url(#seq-arrow)" />
+  <rect x="160.85399999999998" y="151.85" width="200" height="16.3" rx="2" ry="2" fill="var(--bg)" />
+  <text x="260.854" y="160" font-size="11" text-anchor="middle" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">JSON (error %, P99 ms, ₹ at risk, logs)</text>
+</g>
+<g class="message" data-from="UI" data-to="API" data-label="POST /api/chaos/inject {scenario_id}" data-line-style="solid" data-arrow-head="filled" data-self="false">
+  <line x1="123.66499999999999" y1="210" x2="398.043" y2="210" stroke="var(--_line)" stroke-width="1" marker-end="url(#seq-arrow)" />
+  <rect x="161.85399999999998" y="191.85" width="198" height="16.3" rx="2" ry="2" fill="var(--bg)" />
+  <text x="260.854" y="200" font-size="11" text-anchor="middle" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">POST /api/chaos/inject {scenario_id}</text>
+</g>
+<g class="message" data-from="API" data-to="APP" data-label="Deploy broken release + fire 12 burst checkouts" data-line-style="solid" data-arrow-head="filled" data-self="false">
+  <line x1="398.043" y1="250" x2="699.151" y2="250" stroke="var(--_line)" stroke-width="1" marker-end="url(#seq-arrow)" />
+  <rect x="422.597" y="231.85" width="252" height="16.3" rx="2" ry="2" fill="var(--bg)" />
+  <text x="548.597" y="240" font-size="11" text-anchor="middle" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">Deploy broken release + fire 12 burst checkouts</text>
+</g>
+<g class="message" data-from="UI" data-to="API" data-label="POST /api/sre/remediate {api_key, screenshot_b64}" data-line-style="solid" data-arrow-head="filled" data-self="false">
+  <line x1="123.66499999999999" y1="290" x2="398.043" y2="290" stroke="var(--_line)" stroke-width="1" marker-end="url(#seq-arrow)" />
+  <rect x="121.85399999999998" y="271.85" width="278" height="16.3" rx="2" ry="2" fill="var(--bg)" />
+  <text x="260.854" y="280" font-size="11" text-anchor="middle" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">POST /api/sre/remediate {api_key, screenshot_b64}</text>
+</g>
+<g class="message" data-from="API" data-to="G4C" data-label="generate_content(metrics + logs + code + image, thinking=&quot;high&quot;)" data-line-style="solid" data-arrow-head="filled" data-self="false">
+  <line x1="398.043" y1="345" x2="937.2325" y2="345" stroke="var(--_line)" stroke-width="1" marker-end="url(#seq-arrow)" />
+  <rect x="500.63775" y="326.85" width="334" height="16.3" rx="2" ry="2" fill="var(--bg)" />
+  <text x="667.63775" y="335" font-size="11" text-anchor="middle" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">generate_content(metrics + logs + code + image, thinking=&quot;high&quot;)</text>
+</g>
+<g class="message" data-from="G4C" data-to="API" data-label="Structured JSON Root Cause Analysis" data-line-style="dashed" data-arrow-head="filled" data-self="false">
+  <line x1="937.2325" y1="385" x2="398.043" y2="385" stroke="var(--_line)" stroke-width="1" stroke-dasharray="6 4" marker-end="url(#seq-arrow)" />
+  <rect x="564.13775" y="366.85" width="207" height="16.3" rx="2" ry="2" fill="var(--bg)" />
+  <text x="667.63775" y="375" font-size="11" text-anchor="middle" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">Structured JSON Root Cause Analysis</text>
+</g>
+<g class="message" data-from="API" data-to="UI" data-label="SSE event: RCA_COMPLETE" data-line-style="dashed" data-arrow-head="filled" data-self="false">
+  <line x1="398.043" y1="425" x2="123.66499999999999" y2="425" stroke="var(--_line)" stroke-width="1" stroke-dasharray="6 4" marker-end="url(#seq-arrow)" />
+  <rect x="179.85399999999998" y="406.85" width="162" height="16.3" rx="2" ry="2" fill="var(--bg)" />
+  <text x="260.854" y="415" font-size="11" text-anchor="middle" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">SSE event: RCA_COMPLETE</text>
+</g>
+<g class="message" data-from="API" data-to="G4H" data-label="generate_content(RCA + code + tools, thinking=&quot;medium&quot;)" data-line-style="solid" data-arrow-head="filled" data-self="false">
+  <line x1="398.043" y1="493" x2="1162.7169999999999" y2="493" stroke="var(--_line)" stroke-width="1" marker-end="url(#seq-arrow)" />
+  <rect x="631.3799999999999" y="474.85" width="298" height="16.3" rx="2" ry="2" fill="var(--bg)" />
+  <text x="780.3799999999999" y="483" font-size="11" text-anchor="middle" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">generate_content(RCA + code + tools, thinking=&quot;medium&quot;)</text>
+</g>
+<g class="message" data-from="G4H" data-to="API" data-label="function_call: apply_and_verify_canary_patch(...)" data-line-style="dashed" data-arrow-head="filled" data-self="false">
+  <line x1="1162.7169999999999" y1="533" x2="398.043" y2="533" stroke="var(--_line)" stroke-width="1" stroke-dasharray="6 4" marker-end="url(#seq-arrow)" />
+  <rect x="648.3799999999999" y="514.85" width="264" height="16.3" rx="2" ry="2" fill="var(--bg)" />
+  <text x="780.3799999999999" y="523" font-size="11" text-anchor="middle" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">function_call: apply_and_verify_canary_patch(...)</text>
+</g>
+<g class="message" data-from="API" data-to="SB" data-label="Write patch -&gt; run pytest -&gt; run 36-req load test" data-line-style="solid" data-arrow-head="filled" data-self="false">
+  <line x1="398.043" y1="573" x2="1423.399" y2="573" stroke="var(--_line)" stroke-width="1" marker-end="url(#seq-arrow)" />
+  <rect x="788.721" y="554.85" width="244" height="16.3" rx="2" ry="2" fill="var(--bg)" />
+  <text x="910.721" y="563" font-size="11" text-anchor="middle" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">Write patch -&gt; run pytest -&gt; run 36-req load test</text>
+</g>
+<g class="message" data-from="SB" data-to="API" data-label="Gate result (Attempt #1 fails P99 &gt; 150ms -&gt; Attempt #2 passes!)" data-line-style="dashed" data-arrow-head="filled" data-self="false">
+  <line x1="1423.399" y1="613" x2="398.043" y2="613" stroke="var(--_line)" stroke-width="1" stroke-dasharray="6 4" marker-end="url(#seq-arrow)" />
+  <rect x="753.221" y="594.85" width="315" height="16.3" rx="2" ry="2" fill="var(--bg)" />
+  <text x="910.721" y="603" font-size="11" text-anchor="middle" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">Gate result (Attempt #1 fails P99 &gt; 150ms -&gt; Attempt #2 passes!)</text>
+</g>
+<g class="message" data-from="API" data-to="UI" data-label="SSE event: GATE_FAILED / GATE_PASSED" data-line-style="dashed" data-arrow-head="filled" data-self="false">
+  <line x1="398.043" y1="653" x2="123.66499999999999" y2="653" stroke="var(--_line)" stroke-width="1" stroke-dasharray="6 4" marker-end="url(#seq-arrow)" />
+  <rect x="141.35399999999998" y="634.85" width="239" height="16.3" rx="2" ry="2" fill="var(--bg)" />
+  <text x="260.854" y="643" font-size="11" text-anchor="middle" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">SSE event: GATE_FAILED / GATE_PASSED</text>
+</g>
+<g class="message" data-from="API" data-to="G4H" data-label="function_response(verification JSON)" data-line-style="solid" data-arrow-head="filled" data-self="false">
+  <line x1="398.043" y1="693" x2="1162.7169999999999" y2="693" stroke="var(--_line)" stroke-width="1" marker-end="url(#seq-arrow)" />
+  <rect x="678.3799999999999" y="674.85" width="204" height="16.3" rx="2" ry="2" fill="var(--bg)" />
+  <text x="780.3799999999999" y="683" font-size="11" text-anchor="middle" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">function_response(verification JSON)</text>
+</g>
+<g class="message" data-from="API" data-to="UI" data-label="SSE event: COMPLETE (unified git diff + MTTR)" data-line-style="dashed" data-arrow-head="filled" data-self="false">
+  <line x1="398.043" y1="733" x2="123.66499999999999" y2="733" stroke="var(--_line)" stroke-width="1" stroke-dasharray="6 4" marker-end="url(#seq-arrow)" />
+  <rect x="136.85399999999998" y="714.85" width="248" height="16.3" rx="2" ry="2" fill="var(--bg)" />
+  <text x="260.854" y="723" font-size="11" text-anchor="middle" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">SSE event: COMPLETE (unified git diff + MTTR)</text>
+</g>
+<g class="message" data-from="UI" data-to="API" data-label="POST /api/sre/promote" data-line-style="solid" data-arrow-head="filled" data-self="false">
+  <line x1="123.66499999999999" y1="773" x2="398.043" y2="773" stroke="var(--_line)" stroke-width="1" marker-end="url(#seq-arrow)" />
+  <rect x="197.35399999999998" y="754.85" width="127" height="16.3" rx="2" ry="2" fill="var(--bg)" />
+  <text x="260.854" y="763" font-size="11" text-anchor="middle" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">POST /api/sre/promote</text>
+</g>
+<g class="message" data-from="API" data-to="APP" data-label="Copy verified files + hot-reload + run 10 post-deploy checks" data-line-style="solid" data-arrow-head="filled" data-self="false">
+  <line x1="398.043" y1="813" x2="699.151" y2="813" stroke="var(--_line)" stroke-width="1" marker-end="url(#seq-arrow)" />
+  <rect x="395.097" y="794.85" width="307" height="16.3" rx="2" ry="2" fill="var(--bg)" />
+  <text x="548.597" y="803" font-size="11" text-anchor="middle" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">Copy verified files + hot-reload + run 10 post-deploy checks</text>
+</g>
+<g class="note" data-position="over" data-actors="UI,API">
+  <polygon points="150.613,298 365.095,298 371.095,304 371.095,321 150.613,321" fill="var(--bg)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <polygon points="365.095,298 371.095,304 365.095,304" fill="var(--_inner-stroke)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="260.854" y="309.5" font-size="11" text-anchor="middle" font-weight="400" fill="var(--_text-muted)" dy="3.8499999999999996">Opens live SSE stream (text/event-stream)</text>
+</g>
+<g class="actor" data-id="UI" data-label="Browser UI (index.html)" data-type="participant">
+  <rect x="40" y="30" width="167.32999999999998" height="40" rx="4" ry="4" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="123.66499999999999" y="50" font-size="13" text-anchor="middle" font-weight="500" fill="var(--_text)" dy="4.55">Browser UI (index.html)</text>
+</g>
+<g class="actor" data-id="API" data-label="FastAPI Orchestrator (main.py)" data-type="participant">
+  <rect x="290.666" y="30" width="214.754" height="40" rx="4" ry="4" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="398.043" y="50" font-size="13" text-anchor="middle" font-weight="500" fill="var(--_text)" dy="4.55">FastAPI Orchestrator (main.py)</text>
+</g>
+<g class="actor" data-id="APP" data-label="Payment Service (target_service)" data-type="participant">
+  <rect x="583.6229999999999" y="30" width="231.05599999999998" height="40" rx="4" ry="4" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="699.151" y="50" font-size="13" text-anchor="middle" font-weight="500" fill="var(--_text)" dy="4.55">Payment Service (target_service)</text>
+</g>
+<g class="actor" data-id="G4C" data-label="Gemini 4 Carbon (RCA)" data-type="participant">
+  <rect x="854.679" y="30" width="165.10699999999997" height="40" rx="4" ry="4" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="937.2325" y="50" font-size="13" text-anchor="middle" font-weight="500" fill="var(--_text)" dy="4.55">Gemini 4 Carbon (RCA)</text>
+</g>
+<g class="actor" data-id="G4H" data-label="Gemini 4 Hydrogen (Fix Loop)" data-type="participant">
+  <rect x="1059.7859999999998" y="30" width="205.86199999999997" height="40" rx="4" ry="4" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="1162.7169999999999" y="50" font-size="13" text-anchor="middle" font-weight="500" fill="var(--_text)" dy="4.55">Gemini 4 Hydrogen (Fix Loop)</text>
+</g>
+<g class="actor" data-id="SB" data-label="Isolated Sandbox (.sandbox_runs)" data-type="participant">
+  <rect x="1305.648" y="30" width="235.50199999999995" height="40" rx="4" ry="4" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="1423.399" y="50" font-size="13" text-anchor="middle" font-weight="500" fill="var(--_text)" dy="4.55">Isolated Sandbox (.sandbox_runs)</text>
+</g>
+</svg>

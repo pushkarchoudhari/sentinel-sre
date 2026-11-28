@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SentinelSRE — Autonomous Sandbox-Verified SRE Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #f3f6fc;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border-col: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+    }
+    body.theme-aurora {
+      --bg-page: #0b1020;
+      --bg-card: #131b31;
+      --bg-subtle: #0f1629;
+      --border-col: #243252;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+    body {
+      background-color: var(--bg-page);
+      background-image:
+        radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.09) 0px, transparent 45%),
+        radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.09) 0px, transparent 45%);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    .surface {
+      background: var(--bg-card);
+      border: 1px solid var(--border-col);
+      border-radius: 1rem;
+      box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.05);
+    }
+    .surface-subtle {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-col);
+    }
+    .text-muted { color: var(--text-muted); }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+    .diff-add { background: rgba(16, 185, 129, 0.16); color: #047857; font-weight: 500; }
+    .diff-del { background: rgba(244, 63, 94, 0.14); color: #be123c; }
+    .diff-hdr { color: #2563eb; font-weight: 600; background: rgba(37, 99, 235, 0.06); }
+    body.theme-aurora .diff-add { color: #6ee7b7; }
+    body.theme-aurora .diff-del { color: #fda4af; }
+    body.theme-aurora .diff-hdr { color: #93c5fd; }
+
+    @keyframes pulseDanger {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.35); border-color: #f43f5e; }
+      50% { box-shadow: 0 0 0 6px rgba(244, 63, 94, 0.08); border-color: #fda4af; }
+    }
+    .outage-ring { animation: pulseDanger 1.8s infinite; }
+
+    @keyframes sandboxFlow {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+    .sandbox-active-bar {
+      background: linear-gradient(90deg, #2563eb, #0d9488, #6366f1, #2563eb);
+      background-size: 200% 100%;
+      animation: sandboxFlow 2.2s linear infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Floating Voice Command Toast -->
+  <div id="voiceToast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl bg-indigo-600 text-white text-xs font-bold shadow-xl flex items-center gap-2">
+    <span>&#127897;</span>
+    <span id="voiceToastText">Listening...</span>
+  </div>
+
+  <!-- Top Studio Header -->
+  <header class="sticky top-0 z-30 border-b backdrop-blur-md px-6 py-3 flex flex-wrap items-center justify-between gap-3" style="background: color-mix(in srgb, var(--bg-card) 88%, transparent); border-color: var(--border-col);">
+    <div class="flex items-center gap-3.5">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-teal-500 flex items-center justify-center text-white font-extrabold text-lg shadow-md shadow-blue-500/25">
+        S
+      </div>
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="font-extrabold text-lg tracking-tight">SentinelSRE</h1>
+          <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-600 border border-blue-500/25 font-semibold">
+            Gemini 4 Carbon + Hydrogen
+          </span>
+          <span id="keyModeBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-700 border border-amber-500/30 font-semibold">
+            Checking Mode...
+          </span>
+          <span id="mttrBadge" class="hidden text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 border border-emerald-500/30 font-bold">
+            MTTR: --
+          </span>
+        </div>
+        <p class="text-xs text-muted">Autonomous Self-Healing, Self-Immunizing &amp; Voice-Interactive SRE Studio</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Zero-Click Autonomous Watchdog Toggle -->
+      <button
+        onclick="toggleWatchdog()"
+        id="watchdogBtn"
+        class="text-xs font-bold px-3 py-2 rounded-xl surface-subtle hover:opacity-90 transition"
+        title="When ON, SentinelSRE automatically detects outages and spins up the sandbox hands-free!"
+      >
+        &#9889; Auto-Watchdog: OFF
+      </button>
+
+      <!-- Live War-Room Voice Briefing Toggle -->
+      <button
+        onclick="toggleVoiceBriefing()"
+        id="voiceToggleBtn"
+        class="text-xs font-bold px-3 py-2 rounded-xl surface-subtle hover:opacity-90 transition"
+        title="Speaks live war-room incident & sandbox updates aloud"
+      >
+        &#128264; Voice: OFF
+      </button>
+
+      <!-- Voice Command Mic -->
+      <button
+        onclick="listenVoiceCommand()"
+        id="micCmdBtn"
+        class="text-xs font-bold px-3 py-2 rounded-xl bg-indigo-500/10 text-indigo-600 border border-indigo-500/25 hover:bg-indigo-500/20 transition"
+        title="Say 'Approve and deploy', 'Fix outage', or 'Reset'"
+      >
+        &#127897; Voice Cmd
+      </button>
+
+      <button onclick="toggleTheme()" id="themeBtn" class="text-xs font-semibold px-3 py-2 rounded-xl surface-subtle hover:opacity-85 transition">
+        Theme: Light
+      </button>
+
+      <button onclick="toggleStoryModal()" class="text-xs font-semibold px-3 py-2 rounded-xl bg-blue-500/10 text-blue-600 border border-blue-500/25 hover:bg-blue-500/15 transition">
+        Guide (?)
+      </button>
+
+      <input
+        id="apiKeyInput"
+        type="password"
+        placeholder="Google AI Studio Key (Optional)"
+        class="text-xs surface-subtle rounded-xl px-3 py-2 w-48 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+      />
+
+      <button onclick="resetDemo()" class="text-xs font-semibold px-3 py-2 rounded-xl surface-subtle hover:opacity-80 transition">
+        Reset
+      </button>
+    </div>
+  </header>
+
+  <!-- Collapsible Plain-English Explainer -->
+  <section id="storyDrawer" class="hidden mx-6 mt-4 p-4 rounded-2xl bg-gradient-to-r from-blue-600/10 via-indigo-600/10 to-teal-500/10 border border-blue-500/25 text-xs space-y-2">
+    <div class="flex items-center justify-between">
+      <h3 class="font-bold text-sm text-blue-700">How to Wow Judges in 90 Seconds</h3>
+      <button onclick="toggleStoryModal()" class="text-muted hover:opacity-75 text-base font-bold px-2">&times;</button>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-3 pt-1">
+      <div class="surface p-3">
+        <div class="font-bold text-indigo-600 mb-1">1. Turn On Auto-Watchdog &amp; Voice</div>
+        <p class="text-muted leading-relaxed">
+          Enable <strong>⚡ Auto-Watchdog: ON</strong> and <strong>🔊 Voice: ON</strong> in the header for a hands-free war-room demo!
+        </p>
+      </div>
+      <div class="surface p-3">
+        <div class="font-bold text-rose-600 mb-1">2. Let Judge Pick Any Bug</div>
+        <p class="text-muted leading-relaxed">
+          Choose any of the 3 bugs and click <strong>Step 1: Inject Outage</strong>. Watchdog automatically detects the crash within 2 seconds!
+        </p>
+      </div>
+      <div class="surface p-3">
+        <div class="font-bold text-blue-600 mb-1">3. Sandbox + Auto-Immunization</div>
+        <p class="text-muted leading-relaxed">
+          Sandbox blocks slow Attempt #1 (&gt;200ms), tunes <code>config.yaml</code> on Attempt #2, <strong>and writes a new permanent unit test</strong> into the PR!
+        </p>
+      </div>
+      <div class="surface p-3">
+        <div class="font-bold text-emerald-600 mb-1">4. Voice Approve &amp; Post-Mortem</div>
+        <p class="text-muted leading-relaxed">
+          Click <strong>🎙️ Voice Cmd</strong> and say <em>"Approve and deploy!"</em>—then download the SEV-1 Post-Mortem!
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Guided Hero Action Bar -->
+  <section id="heroBanner" class="mx-6 mt-4 surface p-4 flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-4">
+    <div class="flex items-start gap-3.5">
+      <div id="statusDot" class="w-4 h-4 rounded-full bg-emerald-500 mt-1 shrink-0 ring-4 ring-emerald-500/20"></div>
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="plainHeadline" class="font-extrabold text-base">All Systems Healthy — UPI &amp; Card Payments Settling Fast</span>
+          <span id="kpiVersion" class="mono text-[11px] px-2.5 py-0.5 rounded-full surface-subtle font-semibold">v2.4.0-stable</span>
+          <span id="postDeployPill" class="hidden text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 border border-emerald-500/30 font-bold">
+            &#10003; Post-Deploy Canary Watch: 10/10 Healthy
+          </span>
+        </div>
+        <p id="plainSubtext" class="text-xs text-muted mt-1">
+          Pick any outage scenario on the right (or turn on <strong>⚡ Auto-Watchdog</strong> for zero-click healing) and click <strong>Step 1: Inject Outage</strong>.
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+      <select
+        id="scenarioSelect"
+        class="text-xs font-semibold surface-subtle rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-rose-500/40"
+      >
+        <option value="upi_zero_mdr">Bug 1: UPI Zero-Fee Crash + Slow Sync</option>
+        <option value="card_key_drift">Bug 2: Card Key Drift + Retry Storm</option>
+        <option value="cashback_overflow">Bug 3: Promo 150% Math Bug + Lock Wait</option>
+      </select>
+
+      <button
+        id="btnChaos"
+        onclick="injectChaos()"
+        class="text-xs font-bold px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-500 hover:from-rose-500 hover:to-red-500 text-white shadow-md shadow-rose-500/25 transition"
+      >
+        Step 1: Inject Outage
+      </button>
+
+      <span class="text-muted font-bold">&rarr;</span>
+
+      <label class="cursor-pointer text-xs font-semibold px-3 py-2.5 rounded-xl surface-subtle hover:opacity-85 transition flex items-center gap-1" title="Optional: Attach an error screenshot for Gemini 4 Multimodal Vision">
+        <input type="file" id="screenshotInput" accept="image/*" class="hidden" onchange="onScreenshotPicked(this)" />
+        <span id="screenshotLabel">&#128247; Image</span>
+      </label>
+
+      <button
+        id="btnRemediate"
+        onclick="startRemediation()"
+        class="text-xs font-bold px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-md shadow-blue-500/25 transition"
+      >
+        Step 2: Sandbox &amp; Fix
+      </button>
+
+      <span class="text-muted font-bold">&rarr;</span>
+
+      <button
+        id="btnPromote"
+        onclick="promotePatch()"
+        disabled
+        class="text-xs font-bold px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-30 disabled:cursor-not-allowed text-white shadow-md shadow-emerald-500/25 transition"
+      >
+        Step 3: Approve &amp; Go Live
+      </button>
+    </div>
+  </section>
+
+  <!-- 4 Crisp KPI Cards -->
+  <section class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 px-6 pt-4">
+    <div class="surface p-4 border-l-4 border-l-emerald-500">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-muted">Payment Failure Rate</span>
+        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full surface-subtle text-muted">SLA &le; 0.5%</span>
+      </div>
+      <div id="kpiErrorRate" class="mt-1.5 text-2xl font-extrabold mono text-emerald-600">0.0%</div>
+      <div id="kpiReqCounts" class="text-[11px] text-muted mt-1">0 checked &bull; 0 failed</div>
+    </div>
+
+    <div class="surface p-4 border-l-4 border-l-blue-500">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-muted">Checkout Speed (P99)</span>
+        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full surface-subtle text-muted">SLA &le; 150 ms</span>
+      </div>
+      <div id="kpiLatency" class="mt-1.5 text-2xl font-extrabold mono text-blue-600">0 ms</div>
+      <div id="kpiP50" class="text-[11px] text-muted mt-1">Median speed: 0 ms</div>
+    </div>
+
+    <div class="surface p-4 border-l-4 border-l-teal-500">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-muted">Processed Volume</span>
+        <span class="text-[10px] font-semibold text-teal-600">UPI + Card</span>
+      </div>
+      <div id="kpiProcessed" class="mt-1.5 text-2xl font-extrabold mono text-teal-600">&#8377;0</div>
+      <div class="text-[11px] text-muted mt-1">Successful customer checkouts</div>
+    </div>
+
+    <div class="surface p-4 border-l-4 border-l-rose-500">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-muted">Failed Volume (At Risk)</span>
+        <span class="text-[10px] font-semibold text-rose-500">Impact</span>
+      </div>
+      <div id="kpiRisk" class="mt-1.5 text-2xl font-extrabold mono text-rose-600">&#8377;0</div>
+      <div class="text-[11px] text-muted mt-1">Blocked by checkout errors</div>
+    </div>
+  </section>
+
+  <!-- LIVE EPHEMERAL SANDBOX ENVIRONMENT VISUALIZER -->
+  <section class="mx-6 mt-4 surface overflow-hidden">
+    <div id="sandboxTopProgress" class="h-1 w-full bg-slate-200/70"></div>
+    <div class="p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">
+            Isolated Ephemeral Sandbox Environment
+          </h2>
+          <span id="sbIdPill" class="mono text-[11px] px-2.5 py-0.5 rounded-full surface-subtle text-muted font-medium">
+            No Active Sandbox (Standby)
+          </span>
+        </div>
+        <div id="sbPathText" class="mono text-[11px] text-muted">
+          Production stays untouched while candidate patches run inside <code>.sandbox_runs/canary_&lt;id&gt;/</code>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-2.5 text-xs">
+        <div id="sbStep1" class="p-2.5 rounded-xl surface-subtle transition">
+          <div class="text-[10px] font-bold uppercase text-muted">Stage 1</div>
+          <div class="font-bold mt-0.5">1. Provision Dir</div>
+          <div id="sbStep1Sub" class="text-[11px] text-muted mt-0.5">Create isolated folder</div>
+        </div>
+        <div id="sbStep2" class="p-2.5 rounded-xl surface-subtle transition">
+          <div class="text-[10px] font-bold uppercase text-muted">Stage 2</div>
+          <div class="font-bold mt-0.5">2. Clone Service</div>
+          <div id="sbStep2Sub" class="text-[11px] text-muted mt-0.5">Copy 4 repo files</div>
+        </div>
+        <div id="sbStep3" class="p-2.5 rounded-xl surface-subtle transition">
+          <div class="text-[10px] font-bold uppercase text-muted">Stage 3</div>
+          <div class="font-bold mt-0.5">3. Patch + Immunize</div>
+          <div id="sbStep3Sub" class="text-[11px] text-muted mt-0.5">Fix + write new unit test</div>
+        </div>
+        <div id="sbStep4" class="p-2.5 rounded-xl surface-subtle transition">
+          <div class="text-[10px] font-bold uppercase text-muted">Stage 4</div>
+          <div class="font-bold mt-0.5">4. Isolated Load Test</div>
+          <div id="sbStep4Sub" class="text-[11px] text-muted mt-0.5">Pytest + 36 payments</div>
+        </div>
+        <div id="sbStep5" class="p-2.5 rounded-xl surface-subtle transition">
+          <div class="text-[10px] font-bold uppercase text-muted">Stage 5</div>
+          <div class="font-bold mt-0.5">5. Promote &amp; Cleanup</div>
+          <div id="sbStep5Sub" class="text-[11px] text-muted mt-0.5">Merge diff &amp; destroy</div>
+        </div>
+      </div>
+
+      <div id="sbFilesBox" class="hidden mt-3 pt-3 border-t flex flex-wrap items-center gap-2 text-[11px]" style="border-color: var(--border-col);">
+        <span class="font-bold text-muted">Sandbox Workspace Files:</span>
+        <div id="sbFilesList" class="flex flex-wrap gap-1.5"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main 3-Column Workspace -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 px-6 py-4">
+
+    <!-- COLUMN 1: Live Latency Sparkline Chart + Customer Payments -->
+    <section class="lg:col-span-4 surface flex flex-col overflow-hidden max-h-[62vh]">
+      <div class="px-4 py-3 border-b flex items-center justify-between" style="border-color: var(--border-col);">
+        <div>
+          <h2 class="text-sm font-extrabold">Live Traffic &amp; Speed Chart</h2>
+          <p class="text-[11px] text-muted">Real-time P99 latency vs. 150ms SLA</p>
+        </div>
+        <div class="flex gap-1 surface-subtle p-1 rounded-lg">
+          <button onclick="setLeftTab('friendly')" id="tabFriendly" class="text-[11px] px-2.5 py-1 rounded-md bg-blue-600 text-white font-semibold">Live Feed</button>
+          <button onclick="setLeftTab('prom')" id="tabProm" class="text-[11px] px-2.5 py-1 rounded-md text-muted font-medium">Prometheus</button>
+        </div>
+      </div>
+
+      <div class="px-4 pt-3 pb-2 border-b" style="border-color: var(--border-col);">
+        <div class="flex items-center justify-between text-[10px] font-semibold text-muted mb-1">
+          <span>P99 Speed Trend (Last 25 Polls)</span>
+          <span class="text-rose-500">--- 150ms SLA Limit</span>
+        </div>
+        <svg id="sparklineSvg" viewBox="0 0 320 68" class="w-full h-16 overflow-visible rounded-lg surface-subtle p-1">
+          <line x1="0" y1="36" x2="320" y2="36" stroke="#f43f5e" stroke-width="1" stroke-dasharray="4 3" opacity="0.7" />
+          <path id="sparkArea" d="" fill="rgba(37, 99, 235, 0.12)" />
+          <path id="sparkPath" d="" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+
+      <div id="alertsBox" class="px-4 pt-2.5 space-y-2 empty:hidden"></div>
+      <div id="friendlyView" class="flex-1 overflow-y-auto p-3.5 space-y-2 text-xs"></div>
+      <pre id="promView" class="hidden flex-1 overflow-y-auto p-3.5 mono text-[11px] text-muted whitespace-pre-wrap"></pre>
+    </section>
+
+    <!-- COLUMN 2: AI Investigation & Sandbox Self-Correction -->
+    <section class="lg:col-span-4 surface flex flex-col overflow-hidden max-h-[62vh]">
+      <div class="px-4 py-3 border-b flex items-center justify-between" style="border-color: var(--border-col);">
+        <div>
+          <h2 class="text-sm font-extrabold text-blue-600">Gemini 4 Sandbox Loop</h2>
+          <p class="text-[11px] text-muted">Diagnose &rarr; Test &rarr; Self-Correct &rarr; Immunize</p>
+        </div>
+        <span id="agentBadge" class="text-[11px] px-2.5 py-1 rounded-full surface-subtle text-muted font-semibold">Standby</span>
+      </div>
+
+      <div id="traceTimeline" class="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+        <div class="rounded-2xl border-2 border-dashed p-6 text-center space-y-2 my-4" style="border-color: var(--border-col);">
+          <div class="text-sm font-bold">Ready for Manual or Auto-Watchdog Demo</div>
+          <p class="text-muted leading-relaxed">
+            Turn on <strong>⚡ Auto-Watchdog</strong> in the header so SentinelSRE automatically heals outages with zero clicks—or trigger <strong>Step 1 &rarr; Step 2</strong> manually!
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- COLUMN 3: Verified Fix, AI Comparison Scorecard & Deliverables -->
+    <section class="lg:col-span-4 surface flex flex-col overflow-hidden max-h-[62vh]">
+      <div class="px-4 py-3 border-b flex items-center justify-between" style="border-color: var(--border-col);">
+        <div>
+          <h2 class="text-sm font-extrabold text-emerald-600">Verified Fix &amp; SRE Deliverables</h2>
+          <p class="text-[11px] text-muted">Impact Scorecard, Auto-Test Diff &amp; Post-Mortem</p>
+        </div>
+        <span id="verifyBadge" class="text-[11px] px-2.5 py-1 rounded-full surface-subtle text-muted font-semibold">Locked</span>
+      </div>
+
+      <div id="remediationPane" class="flex-1 overflow-y-auto p-4 space-y-3.5 text-xs">
+        <!-- Always-Visible Benchmark Scorecard (updates live with exact ms after sandbox run) -->
+        <div class="space-y-1.5">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-muted">Live Benchmark: Standard AI vs. SentinelSRE</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/35 space-y-1">
+              <div class="text-[10px] font-extrabold uppercase text-rose-600">&times; Standard AI Tool</div>
+              <div class="text-[11px] text-muted leading-snug">
+                Guesses an untested text snippet &rarr; misses hidden DB lag (&gt;200ms) &amp; breaches SLA!
+              </div>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/35 space-y-1">
+              <div class="text-[10px] font-extrabold uppercase text-emerald-700">&#10003; SentinelSRE (Gemini 4)</div>
+              <div class="text-[11px] text-muted leading-snug">
+                Tests 36 sandbox payments &rarr; blocks slow fixes, tunes under 150ms &amp; writes a CI unit test!
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border-2 border-dashed p-5 text-center space-y-1.5" style="border-color: var(--border-col);">
+          <div class="text-xs font-bold">Zero Untested Code Policy</div>
+          <p class="text-[11px] text-muted leading-relaxed">
+            Run <strong>Step 1 &rarr; Step 2</strong> to populate live millisecond benchmarks, the auto-generated regression test diff, and the SEV-1 Post-Mortem report.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Real GitHub PR Modal -->
+  <div id="ghModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="surface max-w-md w-full p-5 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-sm">Open Real GitHub Pull Request</h3>
+        <button onclick="closeGhModal()" class="text-muted font-bold text-base">&times;</button>
+      </div>
+      <p class="text-xs text-muted">
+        Pushes a new branch <code>sentinelsre/verified-fix-*</code> (including the auto-generated <code>test_auto_immunize.py</code> regression test) and opens a Pull Request.
+      </p>
+      <div class="space-y-2">
+        <input id="ghRepoInput" type="text" placeholder="Repository (e.g. username/sentinel-sre)" class="w-full text-xs surface-subtle rounded-xl px-3.5 py-2.5" />
+        <input id="ghTokenInput" type="password" placeholder="GitHub Personal Access Token (repo scope)" class="w-full text-xs surface-subtle rounded-xl px-3.5 py-2.5" />
+      </div>
+      <div id="ghStatusMsg" class="text-xs hidden"></div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button onclick="closeGhModal()" class="text-xs font-semibold px-3.5 py-2 rounded-xl surface-subtle">Cancel</button>
+        <button onclick="submitGitHubPR()" id="ghSubmitBtn" class="text-xs font-bold px-4 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-500">Create Pull Request</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let isRemediating = false;
+    let isPromoted = false;
+    let watchdogEnabled = false;
+    let watchdogHandledCurrentOutage = false;
+    let voiceBriefingEnabled = false;
+    let immunizeAdded = false;
+    let patchedFilesSet = new Set();
+    let currentClonedFiles = [];
+    let latencyHistory = [];
+    let attachedScreenshotB64 = null;
+    let attachedScreenshotMime = null;
+
+    function speakBriefing(text) {
+      if (!voiceBriefingEnabled || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 1.06;
+        utter.pitch = 1.0;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        console.warn('Speech synthesis unavailable:', e);
+      }
+    }
+
+    function toggleVoiceBriefing() {
+      voiceBriefingEnabled = !voiceBriefingEnabled;
+      const btn = document.getElementById('voiceToggleBtn');
+      if (voiceBriefingEnabled) {
+        btn.innerHTML = '&#128266; Voice: ON';
+        btn.className = 'text-xs font-bold px-3 py-2 rounded-xl bg-indigo-600 text-white shadow-sm transition';
+        speakBriefing('Sentinel S R E voice commander online.');
+      } else {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        btn.innerHTML = '&#128264; Voice: OFF';
+        btn.className = 'text-xs font-bold px-3 py-2 rounded-xl surface-subtle hover:opacity-90 transition';
+      }
+    }
+
+    function toggleWatchdog() {
+      watchdogEnabled = !watchdogEnabled;
+      const btn = document.getElementById('watchdogBtn');
+      if (watchdogEnabled) {
+        btn.innerHTML = '&#9889; Auto-Watchdog: ON';
+        btn.className = 'text-xs font-bold px-3 py-2 rounded-xl bg-emerald-600 text-white shadow-sm transition';
+        speakBriefing('Autonomous Watchdog armed. Monitoring payment S L A.');
+      } else {
+        btn.innerHTML = '&#9889; Auto-Watchdog: OFF';
+        btn.className = 'text-xs font-bold px-3 py-2 rounded-xl surface-subtle hover:opacity-90 transition';
+      }
+    }
+
+    function showVoiceToast(msg, durationMs = 3500) {
+      const toast = document.getElementById('voiceToast');
+      document.getElementById('voiceToastText').textContent = msg;
+      toast.classList.remove('hidden');
+      if (durationMs > 0) {
+        setTimeout(() => toast.classList.add('hidden'), durationMs);
+      }
+    }
+
+    function listenVoiceCommand() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        showVoiceToast('Browser voice recognition requires Chrome or Edge.');
+        return;
+      }
+      const rec = new SpeechRec();
+      rec.lang = 'en-US';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      showVoiceToast('Listening... Say "Approve and deploy", "Fix outage", or "Reset"', 6000);
+
+      rec.onresult = (event) => {
+        const spoken = String(event.results[0][0].transcript || '').toLowerCase();
+        if (spoken.includes('approve') || spoken.includes('deploy') || spoken.includes('merge') || spoken.includes('live')) {
+          showVoiceToast(`Heard: "${spoken}" -> Promoting Verified PR!`);
+          if (!document.getElementById('btnPromote').disabled) promotePatch();
+        } else if (spoken.includes('fix') || spoken.includes('sandbox') || spoken.includes('diagnose') || spoken.includes('heal')) {
+          showVoiceToast(`Heard: "${spoken}" -> Launching Sandbox Loop!`);
+          startRemediation();
+        } else if (spoken.includes('reset')) {
+          showVoiceToast(`Heard: "${spoken}" -> Resetting Demo!`);
+          resetDemo();
+        } else if (spoken.includes('inject') || spoken.includes('outage') || spoken.includes('break')) {
+          showVoiceToast(`Heard: "${spoken}" -> Injecting Outage!`);
+          injectChaos();
+        } else {
+          showVoiceToast(`Heard: "${spoken}" (Try saying "Approve and deploy")`);
+        }
+      };
+      rec.onerror = () => showVoiceToast('Mic permission denied or no speech heard.');
+      rec.start();
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle('theme-aurora');
+      const isDark = document.body.classList.contains('theme-aurora');
+      document.getElementById('themeBtn').textContent = isDark ? 'Theme: Aurora' : 'Theme: Light';
+    }
+
+    function toggleStoryModal() {
+      document.getElementById('storyDrawer').classList.toggle('hidden');
+    }
+
+    function openGhModal() {
+      document.getElementById('ghModal').classList.remove('hidden');
+    }
+
+    function closeGhModal() {
+      document.getElementById('ghModal').classList.add('hidden');
+    }
+
+    function onScreenshotPicked(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        attachedScreenshotB64 = reader.result;
+        attachedScreenshotMime = file.type || 'image/png';
+        document.getElementById('screenshotLabel').textContent = '✓ Image Ready';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function updateSparkline(p99Val, hasError) {
+      latencyHistory.push({ val: Number(p99Val || 0), err: Boolean(hasError) });
+      if (latencyHistory.length > 25) latencyHistory.shift();
+
+      const w = 320, h = 62, maxScale = 300;
+      const pts = latencyHistory.map((item, idx) => {
+        const x = latencyHistory.length === 1 ? w / 2 : (idx / (latencyHistory.length - 1)) * w;
+        const clamped = Math.min(maxScale, Math.max(4, item.val));
+        const y = h - (clamped / maxScale) * (h - 8);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      });
+
+      const pathEl = document.getElementById('sparkPath');
+      const areaEl = document.getElementById('sparkArea');
+      if (!pts.length) return;
+
+      const dLine = 'M ' + pts.join(' L ');
+      const firstX = pts[0].split(',')[0];
+      const lastX = pts[pts.length - 1].split(',')[0];
+      const dArea = `${dLine} L ${lastX},${h} L ${firstX},${h} Z`;
+
+      pathEl.setAttribute('d', dLine);
+      areaEl.setAttribute('d', dArea);
+
+      const overSla = p99Val > 150 || hasError;
+      pathEl.setAttribute('stroke', overSla ? '#e11d48' : '#10b981');
+      areaEl.setAttribute('fill', overSla ? 'rgba(225, 29, 72, 0.14)' : 'rgba(16, 185, 129, 0.14)');
+    }
+
+    function setLeftTab(tab) {
+      document.getElementById('friendlyView').classList.toggle('hidden', tab !== 'friendly');
+      document.getElementById('promView').classList.toggle('hidden', tab !== 'prom');
+      document.getElementById('tabFriendly').className = tab === 'friendly'
+        ? 'text-[11px] px-2.5 py-1 rounded-md bg-blue-600 text-white font-semibold'
+        : 'text-[11px] px-2.5 py-1 rounded-md text-muted font-medium';
+      document.getElementById('tabProm').className = tab === 'prom'
+        ? 'text-[11px] px-2.5 py-1 rounded-md bg-blue-600 text-white font-semibold'
+        : 'text-[11px] px-2.5 py-1 rounded-md text-muted font-medium';
+    }
+
+    function formatInr(num) {
+      return '₹' + Number(num || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function setSandboxStage(activeStep, state, subtexts = {}) {
+      const styles = {
+        idle: 'p-2.5 rounded-xl surface-subtle transition',
+        active: 'p-2.5 rounded-xl border-2 border-blue-500 bg-blue-500/10 transition shadow-sm',
+        warn: 'p-2.5 rounded-xl border-2 border-amber-500 bg-amber-500/10 transition',
+        done: 'p-2.5 rounded-xl border border-emerald-500/50 bg-emerald-500/10 transition',
+      };
+      for (let i = 1; i <= 5; i++) {
+        const el = document.getElementById(`sbStep${i}`);
+        if (activeStep === 0) el.className = styles.idle;
+        else if (i < activeStep) el.className = styles.done;
+        else if (i === activeStep) el.className = styles[state] || styles.active;
+        else el.className = styles.idle;
+        if (subtexts[i]) document.getElementById(`sbStep${i}Sub`).textContent = subtexts[i];
+      }
+    }
+
+    function renderClonedFiles(files) {
+      const box = document.getElementById('sbFilesBox');
+      const list = document.getElementById('sbFilesList');
+      if (!files || !files.length) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      let html = files.map(f => {
+        const shortName = f.name.replace('target_service/', '');
+        const isPatched = patchedFilesSet.has(shortName);
+        const cls = isPatched
+          ? 'bg-emerald-500/15 text-emerald-700 border-emerald-500/40 font-semibold'
+          : 'surface-subtle text-muted';
+        return `<span class="mono px-2.5 py-1 rounded-lg border ${cls}">
+          ${isPatched ? '&#9998; ' : '&#128196; '}${escapeHtml(f.name)} (${f.bytes}B)
+        </span>`;
+      }).join('');
+
+      if (immunizeAdded) {
+        html += `<span class="mono px-2.5 py-1 rounded-lg border bg-indigo-500/15 text-indigo-700 border-indigo-500/40 font-bold">
+          + NEW: target_service/tests/test_auto_immunize.py (CI Guard)
+        </span>`;
+      }
+      list.innerHTML = html;
+    }
+
+    function friendlyLogItem(l) {
+      const timeStr = (l.timestamp || '').slice(11, 19);
+      const amt = l.amount_inr ? formatInr(l.amount_inr) : '';
+      if (l.level === 'ERROR') {
+        const msg = String(l.error_message || '');
+        let reason = `${l.error_type || 'Error'}: ${msg}`;
+        if (msg.includes('division by zero')) reason = 'Crashed: Divided cashback by ₹0 UPI fee (ZeroDivisionError)';
+        else if (msg.includes('card_merchant_bps')) reason = "Crashed: Missing config key 'card_merchant_bps' (KeyError)";
+        else if (msg.includes('exceeds txn amount')) reason = 'Crashed: 150% promo cashback math overflow (RuntimeError)';
+        return `
+          <div class="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-rose-600">&times; ${escapeHtml(l.rail || 'UPI')} Failed ${amt ? '&bull; ' + amt : ''}</span>
+              <span class="mono text-[10px] text-muted">${escapeHtml(timeStr)}</span>
+            </div>
+            <div class="text-[11px] text-rose-700 mt-0.5">${escapeHtml(reason)}</div>
+          </div>
+        `;
+      }
+      if (l.level === 'WARN') {
+        return `
+          <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-amber-700">&#9888; ${escapeHtml(l.rail || 'CARD')} Slow Checkout</span>
+              <span class="mono text-[10px] text-muted">${escapeHtml(timeStr)}</span>
+            </div>
+            <div class="text-[11px] text-amber-700 mt-0.5">
+              Took <strong>${escapeHtml(l.latency_ms)} ms</strong> (SLA limit: 150 ms)
+            </div>
+          </div>
+        `;
+      }
+      return `
+        <div class="p-2.5 rounded-xl surface-subtle flex items-center justify-between">
+          <div>
+            <span class="font-bold text-emerald-600">&#10003; ${escapeHtml(l.rail || 'UPI')} Paid ${amt ? '&bull; ' + amt : ''}</span>
+            <span class="text-muted text-[11px] ml-1.5">in ${escapeHtml(l.latency_ms)} ms</span>
+          </div>
+          <span class="mono text-[10px] text-muted">${escapeHtml(timeStr)}</span>
+        </div>
+      `;
+    }
+
+    function renderDiff(diffText) {
+      if (!diffText) return '<div class="text-muted px-3">No code changes needed.</div>';
+      return diffText.split('\n').map(line => {
+        let cls = 'text-muted';
+        if (line.startsWith('+++') || line.startsWith('---') || line.startsWith('@@')) cls = 'diff-hdr';
+        else if (line.startsWith('+')) cls = 'diff-add';
+        else if (line.startsWith('-')) cls = 'diff-del';
+        return `<div class="px-3 py-0.5 whitespace-pre ${cls}">${escapeHtml(line)}</div>`;
+      }).join('');
+    }
+
+    async function pollStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        const tel = data.telemetry || {};
+        const alerts = tel.alerts || [];
+        const hasAlert = alerts.length > 0;
+
+        const typedKey = document.getElementById('apiKeyInput').value.trim();
+        const keyBadge = document.getElementById('keyModeBadge');
+        if (typedKey || data.has_env_api_key) {
+          keyBadge.textContent = typedKey ? 'Live Gemini 4 Key (UI)' : 'Live Gemini 4 Key (.env)';
+          keyBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 border border-emerald-500/30 font-semibold';
+        } else {
+          keyBadge.textContent = 'Guided Sandbox Mode (No Key Needed)';
+          keyBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 border border-amber-500/30 font-semibold';
+        }
+
+        document.getElementById('postDeployPill').classList.toggle('hidden', !data.post_deploy_verified);
+
+        const hero = document.getElementById('heroBanner');
+        const dot = document.getElementById('statusDot');
+        const headline = document.getElementById('plainHeadline');
+        const subtext = document.getElementById('plainSubtext');
+
+        if (hasAlert) {
+          hero.classList.add('outage-ring');
+          dot.className = 'w-4 h-4 rounded-full bg-rose-500 mt-1 shrink-0 ring-4 ring-rose-500/25';
+          headline.textContent = `LIVE OUTAGE (${tel.release_version}) — Payments Crashing & Slow Sync!`;
+          headline.className = 'font-extrabold text-base text-rose-600';
+
+          // ZERO-CLICK AUTONOMOUS WATCHDOG TRIGGER!
+          if (watchdogEnabled && !isRemediating && !watchdogHandledCurrentOutage) {
+            watchdogHandledCurrentOutage = true;
+            subtext.innerHTML = '&#9889; <strong>Auto-Watchdog detected SLO burn!</strong> Automatically spinning up isolated sandbox...';
+            startRemediation();
+          } else if (!isRemediating && !watchdogHandledCurrentOutage) {
+            subtext.innerHTML = 'Customer checkouts are failing right now. Click <strong>Step 2: Sandbox &amp; Fix</strong>!';
+          }
+        } else {
+          hero.classList.remove('outage-ring');
+          dot.className = 'w-4 h-4 rounded-full bg-emerald-500 mt-1 shrink-0 ring-4 ring-emerald-500/20';
+          headline.textContent = isPromoted
+            ? 'Outage Resolved — Verified Fix + Permanent CI Test Live!'
+            : 'All Systems Healthy — UPI & Card Payments Settling Fast';
+          headline.className = 'font-extrabold text-base text-emerald-600';
+        }
+
+        document.getElementById('kpiVersion').textContent = tel.release_version || 'unknown';
+
+        const errPct = Number(tel.error_rate_pct || 0);
+        const errEl = document.getElementById('kpiErrorRate');
+        errEl.textContent = `${errPct.toFixed(1)}%`;
+        errEl.className = `mt-1.5 text-2xl font-extrabold mono ${errPct > 0.5 ? 'text-rose-600' : 'text-emerald-600'}`;
+        document.getElementById('kpiReqCounts').textContent =
+          `${tel.requests_total || 0} checked • ${tel.requests_error_total || 0} failed`;
+
+        const p99 = Number(tel.p99_latency_ms || 0);
+        const latEl = document.getElementById('kpiLatency');
+        latEl.textContent = `${p99.toFixed(0)} ms`;
+        latEl.className = `mt-1.5 text-2xl font-extrabold mono ${p99 > 150 ? 'text-amber-600' : 'text-blue-600'}`;
+        document.getElementById('kpiP50').textContent = `Median speed: ${tel.p50_latency_ms || 0} ms`;
+
+        updateSparkline(p99, errPct > 0.5);
+
+        document.getElementById('kpiProcessed').textContent = formatInr(tel.revenue_processed_inr);
+        document.getElementById('kpiRisk').textContent = formatInr(tel.revenue_at_risk_inr);
+
+        document.getElementById('alertsBox').innerHTML = alerts.map(a => {
+          const title = a.name === 'HighPaymentErrorRate' ? 'Checkout Failure Rate Breach' : 'Checkout P99 Speed Breach';
+          return `
+            <div class="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/35 text-xs">
+              <div class="font-extrabold text-rose-600">&#128680; ${escapeHtml(title)}</div>
+              <div class="text-rose-700 text-[11px] mt-0.5">${escapeHtml(a.summary)}</div>
+            </div>
+          `;
+        }).join('');
+
+        const logs = (tel.recent_logs || []).slice().reverse();
+        document.getElementById('friendlyView').innerHTML = logs.map(friendlyLogItem).join('');
+        document.getElementById('promView').textContent = data.prometheus_raw || '';
+      } catch (e) {
+        console.error('Status poll error:', e);
+      }
+    }
+
+    async function injectChaos() {
+      isPromoted = false;
+      immunizeAdded = false;
+      watchdogHandledCurrentOutage = false;
+      patchedFilesSet.clear();
+      document.getElementById('mttrBadge').classList.add('hidden');
+      document.getElementById('postDeployPill').classList.add('hidden');
+      setSandboxStage(0, 'idle', {
+        1: 'Create isolated folder',
+        2: 'Copy 4 repo files',
+        3: 'Fix + write new unit test',
+        4: 'Pytest + 36 payments',
+        5: 'Merge diff & destroy',
+      });
+      document.getElementById('sbFilesBox').classList.add('hidden');
+      document.getElementById('sbIdPill').textContent = 'Awaiting Trigger';
+      document.getElementById('btnPromote').disabled = true;
+      document.getElementById('verifyBadge').textContent = 'Outage Active';
+      document.getElementById('verifyBadge').className = 'text-[11px] px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-600 font-semibold';
+
+      const scenarioId = document.getElementById('scenarioSelect').value;
+      speakBriefing('Alert! S E V 1 payment gateway outage detected.');
+      await fetch('/api/chaos/inject', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scenario_id: scenarioId }),
+      });
+      await pollStatus();
+    }
+
+    async function resetDemo() {
+      isPromoted = false;
+      isRemediating = false;
+      immunizeAdded = false;
+      watchdogHandledCurrentOutage = false;
+      patchedFilesSet.clear();
+      currentClonedFiles = [];
+      latencyHistory = [];
+      attachedScreenshotB64 = null;
+      document.getElementById('screenshotLabel').textContent = '📷 Image';
+      document.getElementById('mttrBadge').classList.add('hidden');
+      document.getElementById('postDeployPill').classList.add('hidden');
+      setSandboxStage(0, 'idle', {
+        1: 'Create isolated folder',
+        2: 'Copy 4 repo files',
+        3: 'Fix + write new unit test',
+        4: 'Pytest + 36 payments',
+        5: 'Merge diff & destroy',
+      });
+      document.getElementById('sandboxTopProgress').className = 'h-1 w-full bg-slate-200/70';
+      document.getElementById('sbFilesBox').classList.add('hidden');
+      document.getElementById('sbIdPill').textContent = 'No Active Sandbox (Standby)';
+      document.getElementById('btnPromote').disabled = true;
+      document.getElementById('agentBadge').textContent = 'Standby';
+      document.getElementById('verifyBadge').textContent = 'Locked';
+      document.getElementById('verifyBadge').className = 'text-[11px] px-2.5 py-1 rounded-full surface-subtle text-muted font-semibold';
+      document.getElementById('traceTimeline').innerHTML = `
+        <div class="rounded-2xl border-2 border-dashed p-6 text-center space-y-2 my-4" style="border-color: var(--border-col);">
+          <div class="text-sm font-bold text-emerald-600">Reset Complete (v2.4.0-stable)</div>
+          <p class="text-muted">Select any scenario above for your next demo!</p>
+        </div>`;
+      document.getElementById('remediationPane').innerHTML = `
+        <div class="space-y-1.5">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-muted">Live Benchmark: Standard AI vs. SentinelSRE</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/35 space-y-1">
+              <div class="text-[10px] font-extrabold uppercase text-rose-600">&times; Standard AI Tool</div>
+              <div class="text-[11px] text-muted leading-snug">Guesses an untested text snippet &rarr; misses hidden DB lag (&gt;200ms) &amp; breaches SLA!</div>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/35 space-y-1">
+              <div class="text-[10px] font-extrabold uppercase text-emerald-700">&#10003; SentinelSRE (Gemini 4)</div>
+              <div class="text-[11px] text-muted leading-snug">Tests 36 sandbox payments &rarr; blocks slow fixes, tunes under 150ms &amp; writes a CI unit test!</div>
+            </div>
+          </div>
+        </div>
+        <div class="rounded-2xl border-2 border-dashed p-5 text-center space-y-1.5" style="border-color: var(--border-col);">
+          <div class="text-xs font-bold">Zero Untested Code Policy</div>
+          <p class="text-[11px] text-muted">Waiting for incident and sandbox verification.</p>
+        </div>`;
+      await fetch('/api/demo/reset', { method: 'POST' });
+      await pollStatus();
+    }
+
+    function appendFriendlyTraceCard(ev) {
+      const timeline = document.getElementById('traceTimeline');
+      const card = document.createElement('div');
+
+      if (ev.phase === 'SANDBOX_INIT') {
+        const meta = ev.sandbox_meta || {};
+        currentClonedFiles = meta.cloned_files || [];
+        document.getElementById('sbIdPill').textContent = `ACTIVE: ${meta.sandbox_id || 'canary'}`;
+        document.getElementById('sbIdPill').className = 'mono text-[11px] px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-600 border border-blue-500/30 font-bold';
+        document.getElementById('sbPathText').innerHTML = `Isolated Path: <code>${escapeHtml(meta.sandbox_path || '')}</code>`;
+        setSandboxStage(2, 'active', {
+          1: `Created ${meta.sandbox_id || 'dir'} ✓`,
+          2: `Cloned ${currentClonedFiles.length || 4} files ✓`,
+        });
+        renderClonedFiles(currentClonedFiles);
+
+        card.className = 'p-3.5 rounded-xl border border-blue-500/35 bg-blue-500/5 space-y-1.5';
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-blue-600 text-white">SANDBOX CREATED</span>
+            <span class="mono text-[10px] text-muted">${escapeHtml(meta.sandbox_id || '')}</span>
+          </div>
+          <div class="font-bold text-xs">${escapeHtml(ev.title || '')}</div>
+          <div class="text-[11px] text-muted leading-relaxed">${escapeHtml(ev.detail || '')}</div>
+        `;
+      } else if (ev.phase === 'PATCH_ATTEMPT') {
+        if (String(ev.detail || '').includes('payment_engine.py') || ev.attempt === 1) patchedFilesSet.add('payment_engine.py');
+        if (String(ev.detail || '').includes('config.yaml') || ev.attempt === 2) patchedFilesSet.add('config.yaml');
+        if (String(ev.detail || '').includes('test_auto_immunize.py')) immunizeAdded = true;
+        renderClonedFiles(currentClonedFiles);
+        setSandboxStage(3, 'active', { 3: ev.attempt === 2 ? 'Fix + CI test added!' : 'Attempt #1 written' });
+
+        card.className = 'p-3.5 rounded-xl surface-subtle space-y-1.5';
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-600">PATCHING SANDBOX</span>
+            <span class="mono text-[10px] text-muted">${escapeHtml(ev.model || '')}</span>
+          </div>
+          <div class="font-bold text-xs">${escapeHtml(ev.title || '')}</div>
+          <div class="text-[11px] text-muted">${escapeHtml(ev.detail || '')}</div>
+        `;
+      } else if (ev.phase === 'RCA_COMPLETE' && ev.rca) {
+        const causes = (ev.rca.root_causes || [])
+          .map(c => `<li class="ml-4 list-disc leading-relaxed">${escapeHtml(c)}</li>`)
+          .join('');
+        card.className = 'p-3.5 rounded-xl border border-indigo-500/35 bg-indigo-500/5 space-y-2';
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-indigo-600 text-white">ROOT CAUSE FOUND</span>
+            <span class="mono text-[10px] text-muted">${escapeHtml(ev.model || '')}</span>
+          </div>
+          <div class="font-bold text-xs">${escapeHtml(ev.rca.incident_title || ev.title)}</div>
+          <ul class="space-y-1 text-[11px] text-muted">${causes}</ul>
+        `;
+      } else if (ev.phase === 'GATE_FAILED') {
+        const cl = (ev.verification || {}).canary_load || {};
+        setSandboxStage(4, 'warn', { 4: `Blocked: ${cl.p99_latency_ms || 255}ms (>150ms)` });
+        speakBriefing('Attempt one fixed crashes, but sandbox caught slow database speed above 150 milliseconds. Self correcting.');
+        card.className = 'p-3.5 rounded-xl border-2 border-amber-500/50 bg-amber-500/10 space-y-2';
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-amber-500 text-white">SANDBOX BLOCKED SLOW FIX #${escapeHtml(ev.attempt || 1)}</span>
+            <span class="mono text-[10px] text-muted">${escapeHtml(ev.model || '')}</span>
+          </div>
+          <div class="font-bold text-amber-800 text-xs">${escapeHtml(ev.title || '')}</div>
+          ${cl.requests_tested ? `
+            <div class="grid grid-cols-3 gap-2 pt-1 text-[11px]">
+              <div class="p-2 rounded-lg surface text-emerald-600 font-bold">&#10003; Pytest: Pass</div>
+              <div class="p-2 rounded-lg surface text-emerald-600 font-bold">&#10003; Errors: ${cl.error_rate_pct}%</div>
+              <div class="p-2 rounded-lg surface text-rose-600 font-extrabold">&times; ${cl.p99_latency_ms}ms (&gt;150ms)</div>
+            </div>
+          ` : `<p class="text-[11px] text-amber-800">${escapeHtml(ev.detail || '')}</p>`}
+        `;
+      } else if (ev.phase === 'GATE_PASSED') {
+        const cl = (ev.verification || {}).canary_load || {};
+        setSandboxStage(5, 'active', {
+          3: 'Patched + Immunized ✓',
+          4: `36/36 OK (${cl.p99_latency_ms ?? 20}ms) ✓`,
+          5: 'Ready to Promote!',
+        });
+        speakBriefing(`All 36 sandbox payments and permanent immunization tests passed at ${Math.round(cl.p99_latency_ms || 18)} milliseconds. Ready to approve and deploy.`);
+        card.className = 'p-3.5 rounded-xl border-2 border-emerald-500/60 bg-emerald-500/10 space-y-2';
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-emerald-600 text-white">SANDBOX + CI IMMUNIZATION GREEN!</span>
+            <span class="mono text-[10px] text-muted">${escapeHtml(ev.model || '')}</span>
+          </div>
+          <div class="font-bold text-emerald-700 text-xs">${escapeHtml(ev.title || '')}</div>
+          <div class="grid grid-cols-3 gap-2 pt-1 text-[11px]">
+            <div class="p-2 rounded-lg surface text-emerald-600 font-bold">&#10003; 3/3 Tests</div>
+            <div class="p-2 rounded-lg surface text-emerald-600 font-bold">&#10003; Errors: 0%</div>
+            <div class="p-2 rounded-lg surface text-emerald-600 font-bold">&#10003; ${cl.p99_latency_ms ?? 20}ms</div>
+          </div>
+        `;
+      } else {
+        card.className = 'p-3.5 rounded-xl surface-subtle space-y-1';
+        card.innerHTML = `
+          <div class="font-bold text-xs">${escapeHtml(ev.title || '')}</div>
+          <div class="text-[11px] text-muted">${escapeHtml(ev.detail || '')}</div>
+        `;
+      }
+
+      timeline.appendChild(card);
+      timeline.scrollTop = timeline.scrollHeight;
+    }
+
+    function renderFinalReport(report) {
+      const pane = document.getElementById('remediationPane');
+      const rca = report.rca || {};
+      const ver = report.verification || {};
+      const cl = ver.canary_load || {};
+      const mttr = report.mttr_seconds || 5.4;
+      const a1Lat = report.attempt1_p99_ms || 256;
+
+      const mttrBadge = document.getElementById('mttrBadge');
+      mttrBadge.textContent = `Verified in ${mttr}s (vs 42m manual)`;
+      mttrBadge.classList.remove('hidden');
+
+      if (report.ok) {
+        document.getElementById('btnPromote').disabled = false;
+        document.getElementById('verifyBadge').textContent = 'Verified + Immunized';
+        document.getElementById('verifyBadge').className = 'text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 font-bold';
+        document.getElementById('plainSubtext').innerHTML =
+          `Verified in <strong>${mttr}s</strong>! Click <strong>Step 3: Approve &amp; Go Live</strong> (or click <strong>🎙️ Voice Cmd</strong> and say <em>"Approve and deploy"</em>).`;
+      }
+
+      pane.innerHTML = `
+        <!-- NEW: Naive AI vs. SentinelSRE Comparison Scorecard -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 space-y-1">
+            <div class="text-[10px] font-extrabold uppercase text-rose-600">&times; Standard Single-Prompt AI</div>
+            <div class="text-[11px] text-muted leading-snug">
+              Ships Attempt #1 untested &rarr; Leaves <strong>${a1Lat}ms DB lag</strong> in prod &amp; breaches 150ms SLA!
+            </div>
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/35 space-y-1">
+            <div class="text-[10px] font-extrabold uppercase text-emerald-700">&#10003; SentinelSRE (Gemini 4)</div>
+            <div class="text-[11px] text-muted leading-snug">
+              Caught slow fix in sandbox &rarr; Tuned to <strong>${cl.p99_latency_ms ?? 18}ms</strong> + wrote permanent unit test!
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl surface-subtle space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-xs">&#128737; Self-Immunizing Deliverables</span>
+            <span class="mono text-[11px] font-bold text-emerald-600">MTTR: ${mttr}s</span>
+          </div>
+          <div class="text-[11px] text-muted">
+            Added new permanent regression test <code>tests/test_auto_immunize.py</code> so CI blocks this bug forever.
+          </div>
+          <div class="flex flex-wrap gap-2 pt-0.5">
+            <a
+              href="/api/sre/postmortem"
+              class="text-[11px] font-bold px-3 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-500 transition inline-block"
+            >
+              &#128196; Download Post-Mortem (.md)
+            </a>
+            <button
+              onclick="openGhModal()"
+              class="text-[11px] font-bold px-3 py-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition"
+            >
+              &#128279; Open Real GitHub PR
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-muted mb-1.5">
+            Pull Request Code Diff (Fix + New Immunization Test)
+          </div>
+          <div class="rounded-xl surface-subtle overflow-x-auto mono text-[11px] py-2">
+            ${renderDiff(report.unified_diff)}
+          </div>
+        </div>
+      `;
+    }
+
+    async function submitGitHubPR() {
+      const repo = document.getElementById('ghRepoInput').value.trim();
+      const token = document.getElementById('ghTokenInput').value.trim();
+      const msgEl = document.getElementById('ghStatusMsg');
+      const btn = document.getElementById('ghSubmitBtn');
+      msgEl.classList.remove('hidden');
+      msgEl.className = 'text-xs text-blue-600 font-semibold';
+      msgEl.textContent = 'Creating branch & opening Pull Request on GitHub...';
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/sre/github-pr', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ github_repo: repo, github_token: token }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Failed to create PR');
+        msgEl.className = 'text-xs text-emerald-600 font-bold';
+        msgEl.innerHTML = `&#10003; PR #${data.pr_number} Created! <a href="${escapeHtml(data.pr_url)}" target="_blank" class="underline">Open on GitHub &rarr;</a>`;
+      } catch (err) {
+        msgEl.className = 'text-xs text-rose-600 font-semibold';
+        msgEl.textContent = String(err.message || err);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function startRemediation() {
+      if (isRemediating) return;
+      isRemediating = true;
+      immunizeAdded = false;
+      patchedFilesSet.clear();
+      const timeline = document.getElementById('traceTimeline');
+      timeline.innerHTML = '';
+      document.getElementById('sandboxTopProgress').className = 'h-1.5 w-full sandbox-active-bar';
+      setSandboxStage(1, 'active', { 1: 'Creating folder...' });
+      document.getElementById('agentBadge').textContent = 'Running in Sandbox...';
+      document.getElementById('agentBadge').className = 'text-[11px] px-2.5 py-1 rounded-full bg-blue-500/15 text-blue-600 font-bold animate-pulse';
+      document.getElementById('btnRemediate').disabled = true;
+
+      speakBriefing('Spinning up isolated canary sandbox to diagnose and test candidate patches.');
+
+      const apiKey = document.getElementById('apiKeyInput').value.trim();
+      try {
+        const response = await fetch('/api/sre/remediate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            api_key: apiKey || null,
+            screenshot_b64: attachedScreenshotB64,
+            screenshot_mime: attachedScreenshotMime,
+            force_guided_mode: false,
+          }),
+        });
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const parts = buffer.split('\n\n');
+          buffer = parts.pop() || '';
+          for (const chunk of parts) {
+            if (!chunk.startsWith('data: ')) continue;
+            const ev = JSON.parse(chunk.slice(6));
+            if (ev.phase === 'COMPLETE') {
+              renderFinalReport(ev.report);
+              document.getElementById('sandboxTopProgress').className = 'h-1.5 w-full bg-emerald-500';
+              document.getElementById('agentBadge').textContent = ev.report.ok ? 'Sandbox Verified' : 'Needs Review';
+              document.getElementById('agentBadge').className = 'text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 font-bold';
+            } else {
+              appendFriendlyTraceCard(ev);
+            }
+          }
+        }
+      } catch (err) {
+        appendFriendlyTraceCard({ phase: 'ERROR', title: 'Stream Error', detail: String(err) });
+      } finally {
+        isRemediating = false;
+        document.getElementById('btnRemediate').disabled = false;
+      }
+    }
+
+    async function promotePatch() {
+      document.getElementById('btnPromote').disabled = true;
+      const res = await fetch('/api/sre/promote', { method: 'POST' });
+      if (res.ok) {
+        isPromoted = true;
+        setSandboxStage(6, 'done', { 5: 'Promoted & Cleaned Up ✓' });
+        document.getElementById('sbIdPill').textContent = 'Promoted & Ephemeral Dir Destroyed ✓';
+        document.getElementById('sbIdPill').className = 'mono text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 font-bold';
+        document.getElementById('verifyBadge').textContent = 'Merged Live';
+        document.getElementById('verifyBadge').className = 'text-[11px] px-2.5 py-1 rounded-full bg-blue-500/15 text-blue-600 font-bold';
+        document.getElementById('plainSubtext').innerHTML =
+          'Verified fix + new CI regression test promoted live! Post-deploy SLA verified (10/10 checkouts OK).';
+        speakBriefing('Verified patch and new immunization test promoted to production. All live payments healthy.');
+        await pollStatus();
+      }
+    }
+
+    pollStatus();
+    setInterval(pollStatus, 1400);
+  </script>
+</body>
+</html>

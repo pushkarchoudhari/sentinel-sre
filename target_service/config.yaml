@@ -1,0 +1,19 @@
+# SentinelSRE Target Microservice Runtime Configuration
+service_name: upi-payment-gateway
+release_version: v2.4.0-stable
+
+payment_rules:
+  default_currency: INR
+  standard_mdr_bps: 30          # 0.30% fee for standard card/wallet rails
+  upi_zero_mdr_bps: 0           # 0.00% fee per UPI Zero-MDR mandate
+  promo_cashback_pct: 1.5       # 1.5% promotional cashback reward
+
+performance:
+  batch_settlement_enabled: true
+  ledger_sync_delay_ms: 12      # Fast async write-ahead log latency (ms)
+  db_pool_size: 32
+  upstream_timeout_ms: 800
+
+slo_targets:
+  max_error_rate_pct: 0.5
+  max_p99_latency_ms: 150.0
